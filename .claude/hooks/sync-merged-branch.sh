@@ -26,8 +26,13 @@ state=$(gh pr view "$branch" --json state -q .state 2>/dev/null)
 [ "$state" != "MERGED" ] && exit 0
 
 git checkout main >/dev/null 2>&1 || exit 0
-git pull origin main >/dev/null 2>&1
-git branch -d "$branch" >/dev/null 2>&1
+git pull origin main >/dev/null 2>&1 || exit 0
+
+# ここでは既に`gh pr view`でPRがMERGED済みと確認済みなので、force delete（-D）で
+# 削除する。safe delete（-d）だとGitHub側でsquash/rebaseマージされたブランチを
+# gitがローカルの履歴からは「マージ済み」と判定できず削除に失敗することがあり、
+# それを無視すると「削除しました」という後続メッセージが虚偽になってしまうため。
+git branch -D "$branch" >/dev/null 2>&1 || exit 0
 
 # $branchをbash側で日本語の全角括弧に直接隣接させて文字列展開すると、
 # 環境によっては境界が化けることがあったため（要調査だが再現した）、
